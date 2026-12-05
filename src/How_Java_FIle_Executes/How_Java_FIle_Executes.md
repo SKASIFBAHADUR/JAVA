@@ -5,6 +5,18 @@ Before understanding how Java executes our code, we need to understand three imp
 2.	JRE (Java Runtime Environment)
 3.	JVM (Java Virtual Machine)
 
+
+┌─────────────────────────────────────────┐
+│  JDK (Java Development Kit)             │
+│  ┌───────────────────────────────────┐  │
+│  │  JRE (Java Runtime Environment)   │  │
+│  │  ┌─────────────────────────────┐  │  │
+│  │  │  JVM (Java Virtual Machine) │  │  │
+│  │  └─────────────────────────────┘  │  │
+│  └───────────────────────────────────┘  │
+└─────────────────────────────────────────┘
+
+
 1. JDK – Java Development Kit
 JDK stands for Java Development Kit.
 It provides the development tools and runtime components required to develop, compile, debug, and run Java applications.
