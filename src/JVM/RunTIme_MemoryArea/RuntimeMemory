@@ -1,0 +1,384 @@
+ JVM Runtime Memory Areas
+
+The JVM defines five major runtime data areas that are used during program execution.
+
+These memory areas are broadly divided into:
+
+- **Shared across threads:** Method Area and Heap.
+- **Created per thread:** JVM Stack, PC Register, and Native Method Stack.
+
+## 1. Overview of JVM Runtime Memory
+
+```text
+┌─────────────────────────────────────────────────────────────┐
+│                    JVM Runtime Memory                       │
+│                                                             │
+│  ┌────────────────────┐    ┌─────────────────────────────┐  │
+│  │     Method Area    │    │            Heap             │  │
+│  │      (Shared)      │    │           (Shared)           │  │
+│  └────────────────────┘    └─────────────────────────────┘  │
+│                                                             │
+│  ┌────────────────────┐  ┌────────────────┐  ┌────────────┐ │
+│  │     JVM Stack      │  │  PC Register   │  │   Native   │ │
+│  │   (Per Thread)     │  │  (Per Thread)  │  │   Method   │ │
+│  │                    │  │                │  │   Stack    │ │
+│  └────────────────────┘  └────────────────┘  └────────────┘ │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+> **Note:** This diagram represents the JVM's logical runtime data areas. It does not imply that every JVM implementation uses five physically separate memory regions.
+
+---
+
+## 2. Method Area (Shared Across All Threads)
+
+The **Method Area** is a logical runtime memory area in the JVM that stores class-level information and structures required for class execution.
+
+It stores information such as:
+
+- Class metadata, including the class name.
+- Class hierarchy, including the superclass and implemented interfaces.
+- Field and method information.
+- Method bytecode.
+- Runtime Constant Pool.
+- Static field information.
+
+### Lifecycle of Class Information
+
+The information associated with a class remains available while that class is loaded.
+
+When the JVM unloads a class, its associated class metadata can be reclaimed.
+
+Objects do not receive separate copies of class metadata or method bytecode.
+
+Multiple objects belonging to the same loaded class share the class definition and method implementation while maintaining their own instance data.
+
+**Example:**
+
+```java
+class Student {
+    static String college = "ABC College";
+
+    String name;
+
+    void study() {
+        System.out.println(name + " is studying");
+    }
+}
+```
+
+If three `Student` objects are created:
+
+- Each object has its own `name` instance variable.
+- They share the class's static state.
+- They use the same `study()` method implementation.
+
+### HotSpot JVM Note
+
+The Method Area is a JVM specification concept. In HotSpot JVM, much of the class metadata is stored in native memory called **Metaspace**.
+
+Do not assume that all static field values physically reside in Metaspace. The specification describes logical runtime areas, while their physical implementation is JVM-dependent.
+
+---
+
+## 3. Heap Memory (Shared Across All Threads)
+
+The **Heap** is a logical runtime memory area in the JVM where objects and arrays are allocated.
+
+Instance variables are stored as part of their respective objects.
+
+### Heap Is Shared Across Threads
+
+Heap memory is shared across all JVM threads. This means an object created by one thread can be accessed by another thread if that thread has access to a reference to the object.
+
+Each thread has its own JVM stack, where its method frames, local variables, and local object references are maintained.
+
+**Example:**
+
+```java
+class Student {
+    String name;
+    int age;
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Student student = new Student();
+
+        student.name = "Rahul";
+        student.age = 22;
+    }
+}
+```
+
+Conceptually:
+
+- The local variable `student` is stored in the `main()` method's stack frame.
+- The actual `Student` object is allocated on the heap.
+- The object's instance fields, `name` and `age`, are part of that heap object.
+
+### Garbage Collection
+
+Heap memory is managed by the **Garbage Collector (GC)**.
+
+The GC reclaims memory occupied by objects that are no longer reachable.
+
+However, an object becoming eligible for garbage collection does not mean it will be collected immediately. The timing of garbage collection is determined by the JVM.
+
+### Important Characteristics
+
+- Stores objects and arrays.
+- Shared across JVM threads.
+- Contains instance data as part of objects.
+- Managed by the Garbage Collector.
+- Objects may become eligible for GC when they are no longer reachable.
+
+---
+
+## 4. JVM Stack (One Per Thread)
+
+The **JVM Stack** is a runtime memory area created separately for each thread.
+
+It maintains method execution information through individual **stack frames**.
+
+Whenever a thread invokes a method:
+
+1. A new stack frame is created.
+2. The frame is pushed onto that thread's JVM stack.
+3. The method executes using its stack frame.
+4. When the method completes, its corresponding frame is popped.
+
+This follows the **LIFO (Last In, First Out)** principle.
+
+### Components of a Stack Frame
+
+Every JVM stack frame contains three important components.
+
+#### 1. Local Variable Array
+
+Stores:
+
+- Method parameters.
+- Local primitive variables.
+- Local reference variables.
+- The `this` reference for instance methods.
+
+#### 2. Operand Stack
+
+The operand stack is used by JVM bytecode instructions to perform calculations and intermediate operations.
+
+For example, during an arithmetic operation, bytecode instructions can push values onto the operand stack, perform the operation, and place the result back onto the operand stack.
+
+#### 3. Frame Data
+
+Contains information required for method execution, such as:
+
+- Runtime Constant Pool reference.
+- Exception handling information.
+- Other method execution-related data.
+
+### Stack Frame Execution Example
+
+```java
+public class Main {
+
+    static void methodA() {
+        int a = 10;
+        methodB();
+    }
+
+    static void methodB() {
+        int b = 20;
+    }
+
+    public static void main(String[] args) {
+        methodA();
+    }
+}
+```
+
+When `methodB()` is executing, the thread's stack conceptually contains:
+
+```text
+┌─────────────────────────────┐
+│ methodB() Stack Frame       │
+│ Local variable: b = 20      │
+├─────────────────────────────┤
+│ methodA() Stack Frame       │
+│ Local variable: a = 10      │
+├─────────────────────────────┤
+│ main() Stack Frame          │
+│ Method parameters: args     │
+└─────────────────────────────┘
+```
+
+When `methodB()` completes, its frame is popped first. Then `methodA()` completes and its frame is popped.
+
+### StackOverflowError
+
+`StackOverflowError` occurs when a thread requires more stack space than is available.
+
+A common cause is excessive or infinite recursion.
+
+**Example:**
+
+```java
+public class Main {
+
+    static void calculate() {
+        calculate();
+    }
+
+    public static void main(String[] args) {
+        calculate();
+    }
+}
+```
+
+Each recursive invocation requires another stack frame. Eventually, the thread exhausts its available stack capacity, resulting in a `StackOverflowError`.
+
+---
+
+## 5. PC Register (Program Counter Register)
+
+The **PC Register** is a runtime data area maintained separately for each JVM thread.
+
+It stores the address or position of the current JVM instruction being executed by that thread.
+
+It helps the JVM track the execution position of individual threads, allowing their execution to resume appropriately after thread switching.
+
+### Why Does Each Thread Need Its Own PC Register?
+
+Each thread executes its own sequence of instructions.
+
+When a thread is paused, the JVM needs to preserve its execution state so that it can continue appropriately when scheduled again.
+
+Each thread's PC Register tracks its own current instruction position.
+
+### Important Characteristics
+
+1. Each JVM thread has its own PC Register.
+2. When a thread executes a Java method, its PC Register identifies the current JVM bytecode instruction.
+3. When a thread executes a native method, the PC Register's value is undefined in the JVM specification.
+
+> **Important:** The JVM PC Register is a specification-level concept. Do not confuse it with the CPU's hardware program counter.
+
+---
+
+## 6. Native Method Stack (Per Thread)
+
+The **Native Method Stack** is a runtime memory area that supports the execution of native methods implemented outside Java, typically using languages such as C and C++.
+
+It is associated with thread execution and supports the execution state required by native methods.
+
+### What Are Native Methods?
+
+Native methods are methods whose implementations are provided outside Java rather than through ordinary Java method bytecode.
+
+They are declared using the `native` keyword.
+
+**Example:**
+
+```java
+public class NativeExample {
+
+    public native void performTask();
+
+}
+```
+
+The `native` keyword indicates that the method implementation is provided through a native mechanism.
+
+### How Does Native Method Invocation Work?
+
+When the JVM encounters a native method invocation, it transfers control to the corresponding native implementation through an appropriate native execution mechanism.
+
+**JNI (Java Native Interface)** is a standard mechanism that allows Java code to interact with native code, such as C and C++.
+
+Example:
+
+```java
+public class NativeExample {
+
+    static {
+        System.loadLibrary("nativeLib");
+    }
+
+    public native void performTask();
+
+    public static void main(String[] args) {
+        NativeExample obj = new NativeExample();
+        obj.performTask();
+    }
+}
+```
+
+Conceptual execution flow:
+
+```text
+Java Application
+       |
+       | Invokes native method
+       v
+      JVM
+       |
+       | Native method invocation
+       v
+ JNI / Appropriate Native Interface
+       |
+       v
+ Native Implementation (C/C++)
+       |
+       | Returns control
+       v
+ Java Execution Continues
+```
+
+### JVM Stack vs. Native Method Stack
+
+| JVM Stack | Native Method Stack |
+|---|---|
+| Supports Java method execution. | Supports native method execution. |
+| Works with Java method execution and bytecode. | Supports execution of native code. |
+| Maintains Java stack frames. | Supports native execution state. |
+
+**Important:** The JVM specification does not mandate a separate physical Native Method Stack or a specific native stack-frame structure. The implementation depends on the JVM.
+
+Some JVM implementations may use native stacks or combine native execution support with other stack mechanisms.
+
+---
+
+## 7. Quick Revision: Five JVM Runtime Memory Areas
+
+| Runtime Area | Sharing | Primary Responsibility |
+|---|---|---|
+| Method Area | Shared | Class-level information and structures |
+| Heap | Shared | Objects and arrays |
+| JVM Stack | Per thread | Java method execution frames |
+| PC Register | Per thread | Current JVM instruction position |
+| Native Method Stack | Per thread (logical model) | Native method execution support |
+
+### Key Concepts to Remember
+
+- **Method Area:** Stores class-level information.
+- **Heap:** Stores objects and arrays.
+- **JVM Stack:** Maintains method execution through stack frames.
+- **PC Register:** Tracks the current JVM instruction position for a thread.
+- **Native Method Stack:** Supports native method execution.
+
+---
+
+## 8. Important JVM Specification Notes
+
+1. The JVM specification defines logical runtime data areas; it does not require every JVM implementation to organize their physical memory identically.
+2. The Method Area is a logical specification concept. HotSpot primarily stores class metadata in native memory called Metaspace.
+3. The JVM specification allows flexibility in how native method execution stacks are implemented.
+4. Objects that are no longer reachable become eligible for garbage collection, but collection is not guaranteed to happen immediately.
+5. JVM implementations may optimize object allocation and execution. Therefore, the logical memory model should be distinguished from the exact physical implementation.
+"""
+path = Path("/mnt/data/JVM_Runtime_Memory_Areas.md")
+path.write_text(content, encoding="utf-8")
+print(path, path.stat().st_size)
+
+
