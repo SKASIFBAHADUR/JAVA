@@ -47,7 +47,7 @@ public class ConstructorDemo {
         }
     }
 
-    // ----- Main method to test them -----
+    // ----- master method to test them -----
     public static void main(String[] args) {
 
         Learner l1 = new Learner();              // uses no-arg constructor
