@@ -63,13 +63,13 @@ Use code with caution.
 3. Access Modifiers & Constructors Cheat Sheet
 
 
-Element	Recommended Modifier	Why?
-Abstract Class Constructor	protected	Cannot be instantiated directly with new; only subclasses call super(...).
-Concrete Subclass Constructor	public	External packages (like CheckoutService or Main) need to instantiate it.
-Template Pipeline Method	public final	Callers invoke it; subclasses cannot override or weaken the workflow.
-Mandatory Subclass Hooks	protected abstract	Accessible across sub-packages (unlike package-private), hidden from external callers.
-Shared Immutable State	private final or protected final	Use private if subclasses shouldn't read/touch it (merchantId); protected if they need it (timeOut).
-Internal Validation/Logging	private	Subclasses cannot override or accidentally call internal helpers out of order.
+Element                  	Recommended Modifier	Why?
+Abstract Class Constructor	   protected	           Cannot be instantiated directly with new; only subclasses call super(...).
+Concrete Subclass Constructor	public	             External packages (like CheckoutService or Main) need to instantiate it.
+Template Pipeline Method	    public final	     Callers invoke it; subclasses cannot override or weaken the workflow.
+Mandatory Subclass Hooks	   protected abstract	  Accessible across sub-packages (unlike package-private), hidden from external callers.
+Shared Immutable State	    private final or protected final	  Use private if subclasses shouldn't read/touch it (merchantId); protected if they need it (timeOut).
+Internal Validation/Logging 	    private                     	Subclasses cannot override or accidentally call internal helpers out of order.
 
 
 4. Polymorphism: Eliminating Legacy if-else / switch Chains
