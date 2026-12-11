@@ -1,6 +1,8 @@
 package abstract_.AbstractPaymentProcessor;
 
-public abstract class AbstractPaymentProcessor {
+import abstract_.payment.PaymentGateway;
+
+public abstract class AbstractPaymentProcessor implements PaymentGateway {
 
     protected final String merchantId;
 
